@@ -1,0 +1,33 @@
+{% extends "store/base.html" %}
+
+{% block title %}Contact — {{ shop.name }}{% endblock %}
+
+{% block content %}
+<div class="two-col">
+  <section class="panel flush">
+    <h1>Say hello</h1>
+    <p class="panel-note">Questions about an order or a product? We reply quickly.</p>
+    {% if error %}<div class="flash error inline">{{ error }}</div>{% endif %}
+    <form method="post" class="stack">
+      {% csrf_token %}
+      <div class="grid-2">
+        <label class="field">Your name<input type="text" name="name" value="{{ form_data.name }}" required></label>
+        <label class="field">Email<input type="email" name="email" value="{{ form_data.email }}" required></label>
+      </div>
+      <label class="field">Subject<input type="text" name="subject" value="{{ form_data.subject }}" placeholder="Order or product question"></label>
+      <label class="field">Message<textarea name="message" rows="5" required>{{ form_data.message }}</textarea></label>
+      <div><button class="btn" type="submit">Send message</button></div>
+    </form>
+  </section>
+
+  <aside class="panel flush">
+    <h2>Visit or reach us</h2>
+    <div class="stack">
+      <div><b>Email</b><br><span class="muted">{{ shop.email }}</span></div>
+      <div><b>Phone</b><br><span class="muted">{{ shop.phone }}</span></div>
+      <div><b>Address</b><br><span class="muted">{{ shop.address }}</span></div>
+      <div><b>Hours</b><br><span class="muted">{{ shop.hours }}</span></div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

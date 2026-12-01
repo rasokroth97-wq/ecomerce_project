@@ -1,0 +1,33 @@
+{% extends "store/base.html" %}
+
+{% block title %}Log in — {{ shop.name }}{% endblock %}
+
+{% block content %}
+<div class="two-col even" style="max-width:900px;margin-left:auto;margin-right:auto">
+  <section class="panel flush">
+    <h2>Welcome back</h2>
+    <p class="panel-note">Log in to see your orders. Anything in your cart stays put.</p>
+    {% if error %}<div class="flash error inline">{{ error }}</div>{% endif %}
+    <form method="post" class="stack">
+      {% csrf_token %}
+      <input type="hidden" name="role" value="customer">
+      <label class="field">Name<input type="text" name="name" required placeholder="Your name"></label>
+      <label class="field">Email<input type="email" name="email" required placeholder="you@example.com"></label>
+      <div><button class="btn" type="submit">Continue</button></div>
+    </form>
+  </section>
+
+  <section class="panel flush">
+    <h2>Store admin</h2>
+    <p class="panel-note">Default login: <b>admin</b> / <b>admin123</b></p>
+    {% if admin_error %}<div class="flash error inline">{{ admin_error }}</div>{% endif %}
+    <form method="post" class="stack">
+      {% csrf_token %}
+      <input type="hidden" name="role" value="admin">
+      <label class="field">Username<input type="text" name="username" value="admin" required></label>
+      <label class="field">Password<input type="password" name="password" placeholder="admin123" required></label>
+      <div><button class="btn soft" type="submit">Open dashboard</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

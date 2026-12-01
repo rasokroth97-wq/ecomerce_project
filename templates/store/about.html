@@ -1,0 +1,16 @@
+{% extends "store/base.html" %}
+
+{% block title %}About — {{ shop.name }}{% endblock %}
+
+{% block content %}
+<div class="panel narrow">
+  <h1>About {{ shop.name }}</h1>
+  <p>{{ shop.name }} is a small skincare shop built around honest, real-time stock — so what you see is what we have, and your order is never a surprise.</p>
+  <div class="stack" style="margin:22px 0 26px">
+    <div class="order-card"><b>Live stock</b><br><span class="muted">Sold-out items stay visible so you always know what’s coming back.</span></div>
+    <div class="order-card"><b>Fair, fixed prices</b><br><span class="muted">The price you check out at is the price on your order, always.</span></div>
+    <div class="order-card"><b>Easy checkout</b><br><span class="muted">Shop as a guest, or log in any time. Your cart comes with you.</span></div>
+  </div>
+  <a class="btn" href="{% url 'home' %}">Start shopping</a>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "store/base.html" %}
+
+{% block title %}{{ product.name }} — {{ shop.name }}{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{% url 'home' %}?cat={{ product.category.slug }}">&larr; Back to {{ product.category.name }}</a>
+
+<div class="detail-grid">
+  <div class="pic {% if not product.in_stock %}oos{% endif %}">
+    <img src="{{ product.display_image_url }}" alt="{{ product.brand }} {{ product.name }}">
+    {% if not product.in_stock %}<span class="oos-ribbon">Sold out</span>{% endif %}
+  </div>
+
+  <div class="detail-info">
+    <span class="card-brand">{{ product.brand }} &middot; {{ product.category.name }} &middot; {{ product.size }}</span>
+    <h1>{{ product.name }}</h1>
+
+    <div class="detail-meta">
+      <span class="detail-price">${{ product.price }}</span>
+      {% if product.stock > 5 %}
+        <span class="badge in">In stock: {{ product.stock }} left</span>
+      {% elif product.stock > 0 %}
+        <span class="badge low">Only {{ product.stock }} left</span>
+      {% else %}
+        <span class="badge out">Sold out</span>
+      {% endif %}
+    </div>
+
+    <p class="detail-desc">{{ product.description }}</p>
+
+    {% if product.usage_steps %}
+      <div class="usage">
+        <h4>How to use</h4>
+        <ol>
+          {% for step in product.usage_steps %}<li>{{ step }}</li>{% endfor %}
+        </ol>
+      </div>
+    {% endif %}
+
+    {% if product.in_stock %}
+      <form method="post" action="{% url 'add_to_cart' product.slug %}" class="buy-row">
+        {% csrf_token %}
+        <label for="qty-select" class="sr-only">Quantity</label>
+        <select id="qty-select" name="quantity" class="qty-select">
+          {% for n in qty_choices %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+        </select>
+        <button class="btn" type="submit" name="action" value="add">Add to cart</button>
+        <button class="btn soft" type="submit" name="action" value="buy">Buy now</button>
+      </form>
+    {% else %}
+      <div class="buy-row">
+        <button class="btn" type="button" disabled>Sold out</button>
+        <a class="btn soft" href="{% url 'home' %}">Browse what’s in stock</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

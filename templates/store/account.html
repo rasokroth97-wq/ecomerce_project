@@ -1,0 +1,44 @@
+{% extends "store/base.html" %}
+
+{% block title %}My account — {{ shop.name }}{% endblock %}
+
+{% block content %}
+<div class="panel narrow">
+  <div class="row between">
+    <div>
+      <h1>Hi, {{ user.first_name|default:user.username }}!</h1>
+      <p class="muted" style="margin:0">{{ user.email }}</p>
+    </div>
+    <div class="row">
+      {% if user.is_staff %}<a class="btn sm" href="{% url 'admin_dashboard' %}">Dashboard</a>{% endif %}
+      <form method="post" action="{% url 'logout' %}" style="margin:0">
+        {% csrf_token %}
+        <button class="btn sm outline" type="submit">Log out</button>
+      </form>
+    </div>
+  </div>
+
+  <hr class="divider">
+  <h2>Order history</h2>
+  {% if orders %}
+    {% for o in orders %}
+      <div class="order-card">
+        <div class="row between">
+          <b>Order #{{ o.display_number }} <span class="muted">&middot; {{ o.created_at|date:"M d, Y" }}</span></b>
+          <span class="badge {% if o.status == 'cancelled' %}out{% else %}in{% endif %}">{{ o.get_status_display }}</span>
+        </div>
+        {% for it in o.items.all %}
+          <div class="summary-row small"><span>{{ it.product_name }} <span class="muted">&times; {{ it.quantity }}</span></span><span>${{ it.line_total }}</span></div>
+        {% endfor %}
+        <div class="row between" style="margin-top:6px">
+          <a href="{% url 'track_order' %}?order_id={{ o.display_number }}&phone={{ o.phone|urlencode }}">Track order &rarr;</a>
+          <b style="color:var(--rose)">${{ o.total }}</b>
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p class="muted">No orders yet. Your first one will show up here.</p>
+    <a class="btn" href="{% url 'home' %}">Start shopping</a>
+  {% endif %}
+</div>
+{% endblock %}

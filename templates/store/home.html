@@ -1,0 +1,66 @@
+{% extends "store/base.html" %}
+
+{% block content %}
+{% if not query and current_cat == 'all' %}
+<section class="hero">
+  <div class="hero-copy">
+    <h1>Glow, the gentle way</h1>
+    <p>Serums, creams and sun care from Medicube and Anua. Use code <span class="code">{{ shop.featured_promo }}</span> at checkout.</p>
+    <a class="btn" href="#products">Shop all products</a>
+  </div>
+</section>
+{% endif %}
+
+<div class="catalog-bar" id="products">
+  <div class="chips" role="navigation" aria-label="Categories">
+    <a class="chip {% if current_cat == 'all' %}on{% endif %}" href="{% url 'home' %}{% if query %}?q={{ query|urlencode }}{% endif %}">All</a>
+    {% for c in categories %}
+      <a class="chip {% if current_cat == c.slug %}on{% endif %}" href="{% url 'home' %}?cat={{ c.slug }}{% if query %}&q={{ query|urlencode }}{% endif %}">{{ c.name }}</a>
+    {% endfor %}
+  </div>
+  <span class="muted">{{ products|length }} item{{ products|length|pluralize }}</span>
+</div>
+
+<div class="section-head">
+  <h2>
+    {% if query %}Results for “{{ query }}”
+    {% elif active_category %}{{ active_category.name }}
+    {% else %}Our favourites{% endif %}
+  </h2>
+</div>
+
+{% if products %}
+  <div class="grid" style="margin-top:18px">
+    {% for p in products %}
+      <article class="card {% if not p.in_stock %}oos{% endif %}">
+        <a href="{% url 'product_detail' p.slug %}" class="pic" aria-label="{{ p.name }}">
+          <img src="{{ p.display_image_url }}" alt="{{ p.brand }} {{ p.name }}" loading="lazy">
+          {% if p.in_stock and p.tag %}<span class="tag">{{ p.tag }}</span>{% endif %}
+          {% if not p.in_stock %}<span class="oos-ribbon">Sold out</span>{% endif %}
+        </a>
+        <div class="card-body">
+          <span class="card-brand">{{ p.brand }} &middot; {{ p.category.name }}</span>
+          <span class="card-stock {% if p.stock <= 5 %}low{% endif %}">
+  {% if p.in_stock %}{{ p.stock }} in stock{% else %}Sold out{% endif %}
+</span>
+          <h3><a href="{% url 'product_detail' p.slug %}">{{ p.name }}</a></h3>
+          <div class="card-foot">
+            <span class="price">${{ p.price }}</span>
+            {% if p.in_stock %}
+              <a class="btn sm soft" href="{% url 'product_detail' p.slug %}">View</a>
+            {% else %}
+              <a class="btn sm outline" href="{% url 'product_detail' p.slug %}">Details</a>
+            {% endif %}
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="panel empty">
+    <h3>Nothing matched your search</h3>
+    <p>Try a different word, or browse everything.</p>
+    <a class="btn" href="{% url 'home' %}">Show all products</a>
+  </div>
+{% endif %}
+{% endblock %}

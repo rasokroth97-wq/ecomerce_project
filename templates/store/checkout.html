@@ -1,0 +1,75 @@
+{% extends "store/base.html" %}
+
+{% block title %}Checkout — {{ shop.name }}{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{% url 'cart' %}">&larr; Back to cart</a>
+
+{% if error %}<div class="flash error" style="margin-top:10px">{{ error }}</div>{% endif %}
+
+<form method="post" class="two-col" style="margin-top:14px">
+  {% csrf_token %}
+
+  <section class="panel flush">
+    <h2>Delivery details</h2>
+    <div class="stack">
+      <label class="field">Full name
+        <input type="text" name="full_name" value="{{ form_data.full_name }}" required placeholder="Sokha Chan" autocomplete="name">
+      </label>
+      <div class="grid-2">
+        <label class="field">Email
+          <input type="email" name="email" value="{{ form_data.email }}" required placeholder="you@example.com" autocomplete="email">
+        </label>
+        <label class="field">Phone
+          <input type="tel" name="phone" value="{{ form_data.phone }}" required placeholder="012 345 678" autocomplete="tel">
+        </label>
+      </div>
+      <label class="field">Address
+        <textarea name="address" rows="3" required placeholder="House no., street, district, city" autocomplete="street-address">{{ form_data.address }}</textarea>
+      </label>
+      <label class="field">Delivery note <span class="muted">(optional)</span>
+        <input type="text" name="note" value="{{ form_data.note }}" placeholder="Gate code or best time to deliver">
+      </label>
+
+      <div>
+        <div class="fieldset-title">Payment</div>
+        <div class="radio-group">
+          <label class="radio-card">
+            <input type="radio" name="payment_method" value="Cash on Delivery" {% if form_data.payment_method != 'Card / Digital Payment' %}checked{% endif %}>
+            <span>Cash on delivery</span>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="payment_method" value="Card / Digital Payment" {% if form_data.payment_method == 'Card / Digital Payment' %}checked{% endif %}>
+            <span>Card / digital payment</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel flush summary-card">
+    <h2>Your order</h2>
+    <div class="summary-items">
+      {% for row in cart_summary.items %}
+        <div class="summary-row">
+          <span>{{ row.product.name }} <span class="muted">&times; {{ row.quantity }}</span></span>
+          <b>${{ row.line_total }}</b>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="summary-row"><span class="muted">Subtotal</span><b>${{ cart_summary.subtotal }}</b></div>
+    {% if cart_summary.discount_amount > 0 %}
+      <div class="summary-row good"><span>Discount ({{ cart_summary.promo.code }})</span><b>&minus;${{ cart_summary.discount_amount }}</b></div>
+    {% endif %}
+    <div class="summary-row">
+      <span class="muted">Shipping</span>
+      <b>{% if cart_summary.shipping == 0 %}Free{% else %}${{ cart_summary.shipping|floatformat:2 }}{% endif %}</b>
+    </div>
+    <div class="summary-row summary-total"><span>Total</span><span class="amount">${{ cart_summary.total|floatformat:2 }}</span></div>
+
+    <button class="btn block" type="submit" style="margin-top:18px">Place order</button>
+    <p class="small muted" style="margin:12px 0 0;text-align:center">Your items are reserved the moment you order.</p>
+  </aside>
+</form>
+{% endblock %}

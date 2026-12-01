@@ -1,0 +1,63 @@
+{% extends "store/base.html" %}
+
+{% block title %}Track order — {{ shop.name }}{% endblock %}
+
+{% block content %}
+<div class="panel narrow">
+  <h1>Track your order</h1>
+  <p class="panel-note">Enter your order number and the phone number you used at checkout.</p>
+
+  <form method="get" class="grid-2" style="margin-top:16px;align-items:end">
+    <label class="field">Order number
+      <input type="text" name="order_id" value="{{ order_num }}" placeholder="1001" required>
+    </label>
+    <label class="field">Phone number
+      <input type="tel" name="phone" value="{{ phone }}" placeholder="012 345 678">
+    </label>
+    <div><button class="btn" type="submit">Track order</button></div>
+  </form>
+
+  {% if error %}<div class="flash error inline" style="margin-top:16px">{{ error }}</div>{% endif %}
+
+  {% if tracked_order %}
+    <hr class="divider">
+    <div class="row between">
+      <h2 style="margin:0">Order #{{ tracked_order.display_number }}</h2>
+      <span class="badge {% if tracked_order.status == 'cancelled' %}out{% else %}in{% endif %}">{{ tracked_order.get_status_display }}</span>
+    </div>
+
+    {% if tracked_order.status == 'cancelled' %}
+      <div class="flash error inline" style="margin-top:14px">This order was cancelled and the items went back into stock.</div>
+    {% else %}
+      <div class="lifecycle">
+        <div class="life-step {% if tracked_order.lifecycle_step >= 1 %}done{% endif %}">Pending</div>
+        <div class="life-step {% if tracked_order.lifecycle_step >= 2 %}done{% endif %}">Paid</div>
+        <div class="life-step {% if tracked_order.lifecycle_step >= 3 %}done{% endif %}">Shipped</div>
+        <div class="life-step {% if tracked_order.lifecycle_step >= 4 %}done{% endif %}">Delivered</div>
+      </div>
+    {% endif %}
+
+    {% if tracked_order.tracking_note %}
+      <p><b>Courier note:</b> {{ tracked_order.tracking_note }}</p>
+    {% endif %}
+
+    <div class="summary-items">
+      {% for it in tracked_order.items.all %}
+        <div class="summary-row"><span>{{ it.product_name }} <span class="muted">&times; {{ it.quantity }}</span></span><b>${{ it.line_total }}</b></div>
+      {% endfor %}
+    </div>
+    <div class="summary-row"><b>Total ({{ tracked_order.payment_method }})</b><b style="color:var(--rose)">${{ tracked_order.total }}</b></div>
+  {% endif %}
+
+  {% if user_orders %}
+    <hr class="divider">
+    <h3>Your recent orders</h3>
+    {% for o in user_orders %}
+      <div class="summary-row">
+        <a href="{% url 'track_order' %}?order_id={{ o.display_number }}&phone={{ o.phone|urlencode }}"><b>Order #{{ o.display_number }}</b> &middot; ${{ o.total }}</a>
+        <span class="badge {% if o.status == 'cancelled' %}out{% else %}in{% endif %}">{{ o.get_status_display }}</span>
+      </div>
+    {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}

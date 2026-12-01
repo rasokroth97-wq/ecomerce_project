@@ -1,0 +1,94 @@
+{% extends "store/base.html" %}
+
+{% block title %}Your cart — {{ shop.name }}{% endblock %}
+
+{% block content %}
+{% if cart_summary.items %}
+<div class="section-head" style="margin-top:30px"><h1>Your cart</h1></div>
+
+<div class="cart-layout">
+  <section class="panel flush">
+    <div class="cart-list">
+      {% for row in cart_summary.items %}
+        <div class="cart-row">
+          <div class="cart-item">
+            <img src="{{ row.product.display_image_url }}" alt="">
+            <div>
+              <a class="name" href="{% url 'product_detail' row.product.slug %}">{{ row.product.name }}</a>
+              <span class="muted small">{{ row.product.brand }} &middot; ${{ row.product.price }} each</span>
+            </div>
+          </div>
+
+          <div class="stepper">
+            <form method="post" action="{% url 'update_cart' row.product.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="delta" value="-1">
+              <button type="submit" aria-label="Decrease quantity">&minus;</button>
+            </form>
+            <span>{{ row.quantity }}</span>
+            <form method="post" action="{% url 'update_cart' row.product.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="delta" value="1">
+              <button type="submit" aria-label="Increase quantity">+</button>
+            </form>
+          </div>
+
+          <span class="line-total">${{ row.line_total }}</span>
+
+          <form method="post" action="{% url 'update_cart' row.product.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="delta" value="remove">
+            <button class="icon-btn" type="submit" aria-label="Remove {{ row.product.name }}" title="Remove">&times;</button>
+          </form>
+        </div>
+      {% endfor %}
+    </div>
+    <hr class="divider">
+    <a href="{% url 'home' %}" class="back-link" style="margin:0">&larr; Continue shopping</a>
+  </section>
+
+  <aside class="panel flush summary-card">
+    <h2>Summary</h2>
+
+    {% if cart_summary.remaining_for_free > 0 %}
+      <p class="small muted" style="margin:0">Add <b>${{ cart_summary.remaining_for_free|floatformat:2 }}</b> more for free shipping</p>
+    {% else %}
+      <p class="small" style="margin:0;color:var(--mint-ink);font-weight:800">You’ve unlocked free shipping 🎉</p>
+    {% endif %}
+    <div class="progress" aria-hidden="true">
+      <span style="width:{% if cart_summary.remaining_for_free > 0 %}{% widthratio cart_summary.discounted_subtotal cart_summary.free_over 100 %}{% else %}100{% endif %}%"></span>
+    </div>
+
+    <form method="post" action="{% url 'apply_promo' %}" class="promo-form">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="cart">
+      {% if cart_summary.promo %}
+        <span class="badge in">{{ cart_summary.promo.code }} applied</span>
+        <button class="btn sm outline" type="submit" name="action" value="remove">Remove</button>
+      {% else %}
+        <input type="text" name="code" value="{{ cart_summary.saved_code }}" placeholder="Promo code" aria-label="Promo code">
+        <button class="btn sm soft" type="submit" name="action" value="apply">Apply</button>
+      {% endif %}
+    </form>
+
+    <div class="summary-row"><span class="muted">Subtotal</span><b>${{ cart_summary.subtotal }}</b></div>
+    {% if cart_summary.discount_amount > 0 %}
+      <div class="summary-row good"><span>Discount</span><b>&minus;${{ cart_summary.discount_amount }}</b></div>
+    {% endif %}
+    <div class="summary-row">
+      <span class="muted">Shipping</span>
+      <b>{% if cart_summary.shipping == 0 %}Free{% else %}${{ cart_summary.shipping }}{% endif %}</b>
+    </div>
+    <div class="summary-row summary-total"><span>Total</span><span class="amount">${{ cart_summary.total }}</span></div>
+
+    <a class="btn block" href="{% url 'checkout' %}" style="margin-top:18px">Checkout</a>
+  </aside>
+</div>
+{% else %}
+<div class="panel narrow empty">
+  <h1>Your cart is empty</h1>
+  <p>Find something you love and it’ll show up here.</p>
+  <a class="btn" href="{% url 'home' %}">Browse products</a>
+</div>
+{% endif %}
+{% endblock %}

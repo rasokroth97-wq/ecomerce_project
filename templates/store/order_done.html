@@ -1,0 +1,41 @@
+{% extends "store/base.html" %}
+
+{% block title %}Order #{{ order.display_number }} — {{ shop.name }}{% endblock %}
+
+{% block content %}
+<div class="panel narrow">
+  <span class="badge in">Order confirmed</span>
+  <h1 style="margin-top:12px">Thank you, {{ order.full_name }}!</h1>
+  <p class="muted">Order #{{ order.display_number }} is reserved and on its way to our packing team.</p>
+
+  <div class="lifecycle">
+    <div class="life-step {% if order.lifecycle_step >= 1 %}done{% endif %}">Pending<small>Awaiting payment</small></div>
+    <div class="life-step {% if order.lifecycle_step >= 2 %}done{% endif %}">Paid<small>Verified</small></div>
+    <div class="life-step {% if order.lifecycle_step >= 3 %}done{% endif %}">Shipped<small>On the way</small></div>
+    <div class="life-step {% if order.lifecycle_step >= 4 %}done{% endif %}">Delivered<small>Enjoy!</small></div>
+  </div>
+
+  <div class="summary-items">
+    {% for it in order.items.all %}
+      <div class="summary-row">
+        <span>{{ it.product_name }} <span class="muted">&times; {{ it.quantity }} @ ${{ it.price }}</span></span>
+        <b>${{ it.line_total }}</b>
+      </div>
+    {% endfor %}
+    {% if order.discount_amount > 0 %}
+      <div class="summary-row good"><span>Discount ({{ order.discount_code }})</span><b>&minus;${{ order.discount_amount }}</b></div>
+    {% endif %}
+    <div class="summary-row"><span class="muted">Shipping</span><b>${{ order.shipping }}</b></div>
+  </div>
+  <div class="summary-row summary-total" style="border-top:0;margin-top:0">
+    <span>Total ({{ order.payment_method }})</span><span class="amount">${{ order.total }}</span>
+  </div>
+
+  <p class="small muted" style="margin-top:14px">Delivering to <b>{{ order.address }}</b> &middot; {{ order.phone }}</p>
+
+  <div class="row" style="margin-top:20px">
+    <a class="btn" href="{% url 'track_order' %}?order_id={{ order.display_number }}&phone={{ order.phone|urlencode }}">Track this order</a>
+    <a class="btn outline" href="{% url 'home' %}">Keep shopping</a>
+  </div>
+</div>
+{% endblock %}

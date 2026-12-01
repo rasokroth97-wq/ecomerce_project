@@ -1,0 +1,198 @@
+{% extends "store/base.html" %}
+
+{% block title %}Dashboard — {{ shop.name }}{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="row between">
+    <div>
+      <h1>Dashboard</h1>
+      <p class="panel-note" style="margin:0">Manage products, stock levels and order progress.</p>
+    </div>
+    <div class="row">
+      <a class="btn" href="{% url 'admin_product_add' %}">Add product</a>
+      <a class="btn outline" href="/admin/">Django admin</a>
+      <form method="post" action="{% url 'logout' %}" style="margin:0">
+        {% csrf_token %}
+        <button class="btn soft" type="submit">Log out</button>
+      </form>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><span>Products</span><b>{{ stats.total }}</b><small>{{ stats.optimal }} in stock</small></div>
+    <div class="stat"><span>Low stock</span><b>{{ stats.low }}</b><small>5 units or fewer</small></div>
+    <div class="stat"><span>Sold out</span><b>{{ stats.out }}</b><small>Hidden from cart</small></div>
+    <div class="stat"><span>Inventory value</span><b>${{ stats.value|floatformat:2 }}</b><small>Price &times; stock</small></div>
+  </div>
+</div>
+<div class="panel">
+  <div class="row between">
+    <h2 style="margin:0">Products &amp; stock</h2>
+    <input type="search" id="product-search" class="mini-search" placeholder="Search product, brand, category" aria-label="Search products">
+  </div>
+  <div class="chips" style="margin:16px 0 12px">
+    <button type="button" class="chip on" data-filter="all">All ({{ stats.total }})</button>
+    <button type="button" class="chip" data-filter="optimal">In stock ({{ stats.optimal }})</button>
+    <button type="button" class="chip" data-filter="low">Low stock ({{ stats.low }})</button>
+    <button type="button" class="chip" data-filter="out">Sold out ({{ stats.out }})</button>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Update stock</th><th></th></tr>
+      </thead>
+      <tbody id="product-rows">
+        {% for p in products %}
+          <tr data-state="{% if p.stock == 0 %}out{% elif p.stock <= 5 %}low{% else %}optimal{% endif %}" data-name="{{ p.name|lower }} {{ p.brand|lower }} {{ p.category.name|lower }}">
+            <td>
+              <div class="cart-item">
+                <img src="{{ p.display_image_url }}" alt="">
+                <div><b>{{ p.name }}</b><br><span class="muted small">{{ p.brand }}</span></div>
+              </div>
+            </td>
+            <td>{{ p.category.name }}</td>
+            <td><b>${{ p.price }}</b></td>
+            <td>
+              {% if p.stock == 0 %}<span class="badge out">Sold out</span>
+              {% elif p.stock <= 5 %}<span class="badge low">{{ p.stock }} left</span>
+              {% else %}<span class="badge in">{{ p.stock }} left</span>{% endif %}
+            </td>
+            <td>
+              <div class="inline-form">
+                <form method="post" action="{% url 'admin_product_stock' p.pk %}" class="inline-form">
+                  {% csrf_token %}
+                  <input type="hidden" name="mode" value="set">
+                  <input type="number" name="stock" value="{{ p.stock }}" min="0" aria-label="Stock for {{ p.name }}">
+                  <button class="btn sm soft" type="submit">Set</button>
+                </form>
+                {% if p.stock > 0 %}
+                  <form method="post" action="{% url 'admin_product_stock' p.pk %}" class="inline-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="mode" value="out">
+                    <button class="btn sm outline" type="submit" title="Set stock to 0">Mark sold out</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+            <td>
+              <div class="inline-form">
+                <a class="btn sm soft" href="{% url 'admin_product_edit' p.pk %}">Edit</a>
+                <form method="post" action="{% url 'admin_product_delete' p.pk %}" class="inline-form" onsubmit="return confirm('Delete {{ p.name|escapejs }}?');">
+                  {% csrf_token %}
+                  <button class="btn sm outline" type="submit">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p id="no-match" class="muted" hidden style="text-align:center;padding:20px 0 4px">No products match.</p>
+</div>
+
+<div class="panel">
+  <h2>Orders ({{ orders|length }})</h2>
+  <p class="panel-note">Pending &rarr; Paid &rarr; Shipped &rarr; Delivered. Cancelling an active order puts its items back in stock.</p>
+
+  {% if orders %}
+    <div class="order-head">
+      <span>Order</span><span>Amount</span><span>Status</span><span>Created</span><span></span>
+    </div>
+
+    {% for o in orders %}
+    <div class="order-line">
+      <div class="ol-main">
+        <b>{% for it in o.items.all %}{{ it.product_name }}{% if it.quantity > 1 %} (&times;{{ it.quantity }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</b>
+        <span class="muted small">#{{ o.display_number }} &middot; {{ o.full_name }} &middot; {{ o.phone }}</span>
+      </div>
+
+      <div class="ol-amount">
+        <b>${{ o.total }}</b>
+        <span class="pay-label">
+          {% if o.status == 'pending' %}{{ o.payment_method }} &middot; Unpaid
+          {% elif o.status == 'cancelled' %}Cancelled
+          {% else %}Paid{% endif %}
+        </span>
+      </div>
+
+      <div>
+        <span class="state state-{{ o.status }}">
+          {% if o.status == 'pending' %}Pending payment
+          {% elif o.status == 'paid' %}Paid &middot; verified
+          {% elif o.status == 'shipped' %}Shipped &middot; transit
+          {% elif o.status == 'delivered' %}Delivered
+          {% else %}Cancelled{% endif %}
+        </span>
+      </div>
+
+      <div class="ol-time">
+        <b>{{ o.created_at|timesince }} ago</b>
+        <span class="muted small">{{ o.created_at|date:"M d, H:i" }}</span>
+      </div>
+
+      <div class="ol-action">
+        {% if o.status == 'pending' %}
+          <form method="post" action="{% url 'admin_order_status' o.pk %}">{% csrf_token %}
+            <input type="hidden" name="status" value="paid">
+            <input type="hidden" name="tracking_note" value="{{ o.tracking_note }}">
+            <button class="btn sm" type="submit">Verify payment</button>
+          </form>
+        {% elif o.status == 'paid' %}
+          <form method="post" action="{% url 'admin_order_status' o.pk %}">{% csrf_token %}
+            <input type="hidden" name="status" value="shipped">
+            <input type="hidden" name="tracking_note" value="{{ o.tracking_note }}">
+            <button class="btn sm" type="submit">Dispatch</button>
+          </form>
+        {% elif o.status == 'shipped' %}
+          <form method="post" action="{% url 'admin_order_status' o.pk %}">{% csrf_token %}
+            <input type="hidden" name="status" value="delivered">
+            <input type="hidden" name="tracking_note" value="{{ o.tracking_note }}">
+            <button class="btn sm" type="submit">Mark delivered</button>
+          </form>
+        {% elif o.status == 'delivered' %}
+          <a class="btn sm outline" href="{% url 'track_order' %}?order_id={{ o.display_number }}&phone={{ o.phone|urlencode }}">Receipt</a>
+        {% endif %}
+
+        {% if o.status == 'pending' or o.status == 'paid' or o.status == 'shipped' %}
+          <form method="post" action="{% url 'admin_order_status' o.pk %}" onsubmit="return confirm('Cancel order #{{ o.display_number }}? Stock will be restored.');">{% csrf_token %}
+            <input type="hidden" name="status" value="cancelled">
+            <input type="hidden" name="tracking_note" value="{{ o.tracking_note }}">
+            <button class="icon-btn" type="submit" title="Cancel order" aria-label="Cancel order">&times;</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <p class="muted">No orders yet.</p>
+  {% endif %}
+</div>
+
+<script>
+(function () {
+  var rows = document.querySelectorAll('#product-rows tr');
+  var chips = document.querySelectorAll('[data-filter]');
+  var box = document.getElementById('product-search');
+  var empty = document.getElementById('no-match');
+  var current = 'all';
+  function apply() {
+    var q = box.value.trim().toLowerCase(), shown = 0;
+    rows.forEach(function (r) {
+      var ok = (current === 'all' || r.dataset.state === current) && (!q || r.dataset.name.indexOf(q) > -1);
+      r.hidden = !ok;
+      if (ok) shown++;
+    });
+    empty.hidden = shown > 0;
+  }
+  chips.forEach(function (c) {
+    c.addEventListener('click', function () {
+      current = c.dataset.filter;
+      chips.forEach(function (x) { x.classList.toggle('on', x === c); });
+      apply();
+    });
+  });
+  box.addEventListener('input', apply);
+})();
+</script>
+{% endblock %}

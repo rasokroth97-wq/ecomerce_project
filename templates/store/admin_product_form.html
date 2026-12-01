@@ -1,0 +1,76 @@
+{% extends "store/base.html" %}
+
+{% block title %}{% if product %}Edit product{% else %}Add product{% endif %} — {{ shop.name }}{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{% url 'admin_dashboard' %}">&larr; Back to dashboard</a>
+
+<div class="panel narrow flush" style="margin-top:6px">
+  <h1>{% if product %}Edit {{ product.name }}{% else %}Add a product{% endif %}</h1>
+
+  {% if error %}<div class="flash error inline">{{ error }}</div>{% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="stack" style="margin-top:18px">
+    {% csrf_token %}
+    <div class="grid-2">
+      <label class="field">Brand
+        <input type="text" name="brand" value="{{ product.brand|default:'' }}" required placeholder="Medicube">
+      </label>
+      <label class="field">Category
+        <select name="category">
+          {% for c in categories %}
+            <option value="{{ c.pk }}" {% if product and product.category_id == c.pk %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <label class="field">Product name
+      <input type="text" name="name" value="{{ product.name|default:'' }}" required placeholder="PDRN Pink Peptide Serum">
+    </label>
+
+    <div class="grid-3">
+      <label class="field">Price ($)
+        <input type="number" step="0.01" min="0" name="price" value="{{ product.price|default:'24.00' }}" required>
+      </label>
+      <label class="field">Stock <span class="muted small">(0 = sold out)</span>
+        <input type="number" min="0" name="stock" value="{% if product %}{{ product.stock }}{% else %}10{% endif %}" required>
+      </label>
+      <label class="field">Size
+        <input type="text" name="size" value="{{ product.size|default:'30 ml' }}">
+      </label>
+    </div>
+
+    <div class="grid-2">
+      <label class="field">Upload an image <span class="muted small">(optional)</span>
+        <input type="file" name="image_file" accept="image/*">
+      </label>
+      <label class="field">Or pick a built-in image
+        <select name="image_path">
+          {% for path, label in preset_images %}
+            <option value="{{ path }}" {% if product and product.image_path == path %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <label class="field">Description
+      <textarea name="description" rows="3" required>{{ product.description|default:'' }}</textarea>
+    </label>
+
+    <label class="field">How to use <span class="muted small">(one step per line)</span>
+      <textarea name="how_to_use" rows="3">{{ product.how_to_use|default:'Apply 2 to 3 drops to clean skin' }}</textarea>
+    </label>
+
+    <div class="row" style="gap:24px">
+      <label class="check"><input type="checkbox" name="is_active" {% if not product or product.is_active %}checked{% endif %}> Show on storefront</label>
+      <label class="check"><input type="checkbox" name="featured" {% if product and product.featured %}checked{% endif %}> Featured</label>
+    </div>
+
+    <div class="row">
+      <button class="btn" type="submit">Save product</button>
+      <a class="btn outline" href="{% url 'admin_dashboard' %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
